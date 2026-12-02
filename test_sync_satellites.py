@@ -2,6 +2,7 @@
 import unittest
 from datetime import date
 
+import tools.sync_satellites as ss
 from tools.sync_satellites import attach_norad, check_tle, discover, sync
 from tools.enrich_satellites import index_satnogs
 
@@ -139,3 +140,25 @@ class TestSync(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSourcesTle(unittest.TestCase):
+    """v14 : la présence d'un NORAD vient de l'union AMSAT + CelesTrak."""
+
+    def test_json_celestrak_fournit_les_norad_6_chiffres(self):
+        import json as _j
+        from unittest import mock
+        body = _j.dumps([{"NORAD_CAT_ID": 101101, "OBJECT_NAME": "UNNE-1B"},
+                         {"NORAD_CAT_ID": 25544}]).encode()
+        resp = mock.MagicMock()
+        resp.read.return_value = body
+        resp.__enter__.return_value = resp
+        with mock.patch("urllib.request.urlopen", return_value=resp):
+            self.assertEqual(ss.fetch_tle_norads(ss.CELESTRAK_AMATEUR), {101101, 25544})
+
+    def test_union_evite_la_retrogradation(self):
+        """Un actif absent d'AMSAT mais présent chez CelesTrak reste actif."""
+        sat = {"name": "UNNE-1B", "norad": 101101, "status": "actif"}
+        doc = {"satellites": [sat]}
+        ss.sync(doc, [], {101101}, date.today())
+        self.assertEqual(sat["status"], "actif")

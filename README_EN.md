@@ -1,4 +1,4 @@
-# 🛰️ Neural DX Watcher 14.1
+# 🛰️ Neural DX Watcher 14.2
 
 > Real-time DX monitoring platform for amateur radio — F1SMV / JN23
 > Raspberry Pi 4 · Flask · SQLite · Leaflet.js · WSJT-X · Adaptive AI Insight Engine
@@ -16,7 +16,8 @@
 - [Overview](#-overview)
 - [Technical stack](#-technical-stack)
 - [Version history](#-version-history)
-  - [v14.1 — Alpha-5 and daily TLE update](#v141--alpha-5-and-daily-tle-update-current)
+  - [v14.2 — Theme button fixed, Dark and Matrix themes](#v142--theme-button-fixed-dark-and-matrix-themes-current)
+  - [v14.1 — Alpha-5 and daily TLE update](#v141--alpha-5-and-daily-tle-update)
   - [v14.0 — Nightly memory, measured Auto-Test, automatic startup](#v140--nightly-memory-measured-auto-test-automatic-startup)
   - [v13.5 — Satellite synchronisation and TLE control](#v135--satellite-synchronisation-and-tle-control)
   - [v13.4 — Amateur radio satellite panel and RSGB feed](#v134--amateur-radio-satellite-panel-and-rsgb-feed)
@@ -69,7 +70,26 @@ Since v12.5, the application includes an **adaptive artificial intelligence engi
 
 ---
 
-### v14.1 — Alpha-5 and daily TLE update ← CURRENT
+### v14.2 — Theme button fixed, Dark and Matrix themes ← CURRENT
+
+**Period:** December 2026  
+**Status:** tested on Raspberry Pi; Matrix theme to re-check after removing the green map filter.
+
+#### Changes since v14.1
+
+- **🔆 "Change theme" button fixed.** Since v9.2, `toggleTheme()` always re-applied the cockpit theme, so the button did nothing. It now cycles through three themes: **SoftTech** (cyan, default) → **Dark** (charcoal, amber accents) → **Matrix** (black, phosphor green).
+- **Choice remembered.** The selected theme (`localStorage.userTheme`) survives a reload and takes precedence over the default theme of the CLASSIC / SMART / COCKPIT modes. Without a choice, each mode keeps its usual look.
+- **Dark and Matrix fully styled.** The v9.6 skin hard-coded cyan; a dedicated CSS block recolours the title, buttons, headers, panels, tables and inputs. Leaflet maps keep their original colours in every theme.
+- **Charts.** `getCssVar()` now reads variables from `body`, so Chart.js charts follow the active theme.
+- **"Smart" theme removed from the cycle.** It remains the internal theme of SMART / COCKPIT modes; selected in CLASSIC it wrongly showed the Smart panel.
+
+#### Files changed
+
+`templates/index.html`; `webapp.py` (`APP_VERSION`); `version.json`, `start.sh`, `README.md`, `README_EN.md`.
+
+---
+
+### v14.1 — Alpha-5 and daily TLE update
 
 **Period:** November 2026  
 **Status:** to be validated on Raspberry Pi after deployment.

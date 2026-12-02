@@ -3899,6 +3899,140 @@
         body[data-theme='dark']::before, body[data-theme='matrix']::before,
         body[data-theme='dark']::after,  body[data-theme='matrix']::after { display: none; }
 
+        /* ════════════════════════════════════════════════════════════════
+           v14.2 — THÈMES DARK & MATRIX : habillage complet (bouton 🔆)
+           Le skin v9.6 code le cyan en dur ; on le remplace ici par
+           --th-rgb (couleur d'accent) pour tout le chrome.
+           ════════════════════════════════════════════════════════════════ */
+        body[data-theme='dark'] {
+            --th-rgb: 245,158,11;              /* ambre */
+            --th-text: #e7e5e4;
+            --th-muted: #a8a29e;
+            --th-glass: #1c1917;
+            --th-glass2: #262220;
+            --bg-color: #0c0a09;
+            --text-main: #d6d3d1;
+            --accent: #f59e0b;
+            --ck-cyan: #f59e0b; --ck-blue: #fbbf24; --ck-text: #f5f5f4; --ck-muted: #a8a29e;
+            --ck-glass: #1c1917; --ck-glass-strong: #262220;
+            --ck-line: rgba(245,158,11,.30); --ck-line-soft: rgba(168,162,158,.18);
+            --ck-bg0: #0c0a09; --ck-bg1: #1c1917;
+        }
+        body[data-theme='matrix'] {
+            --th-rgb: 0,255,65;                /* vert phosphore */
+            --th-text: #b6ffc6;
+            --th-muted: #2fa84f;
+            --th-glass: #010a03;
+            --th-glass2: #021405;
+            --bg-color: #000000;
+            --text-main: #00e63a;
+            --accent: #00ff41;
+            --ck-cyan: #00ff41; --ck-blue: #39ff6a; --ck-text: #c8ffd4; --ck-muted: #2fa84f;
+            --ck-glass: #010a03; --ck-glass-strong: #021405;
+            --ck-line: rgba(0,255,65,.35); --ck-line-soft: rgba(0,255,65,.12);
+            --ck-bg0: #000000; --ck-bg1: #010a03;
+        }
+        body[data-theme='matrix'] * { font-family: 'Share Tech Mono', monospace !important; }
+
+        body[data-theme='dark'] #header,  body[data-theme='matrix'] #header,
+        body[data-theme='dark'] #ticker-container, body[data-theme='matrix'] #ticker-container {
+            background: var(--th-glass) !important;
+            border-color: rgba(var(--th-rgb),.35) !important;
+            box-shadow: 0 6px 24px rgba(0,0,0,.6) !important;
+            color: var(--th-text) !important;
+        }
+        body[data-theme='dark'] #title, body[data-theme='matrix'] #title {
+            color: rgb(var(--th-rgb)) !important;
+            text-shadow: 0 0 10px rgba(var(--th-rgb),.45) !important;
+        }
+        body[data-theme='dark'] .indicator-item, body[data-theme='matrix'] .indicator-item,
+        body[data-theme='dark'] .icon-button,    body[data-theme='matrix'] .icon-button,
+        body[data-theme='dark'] .mode-btn,       body[data-theme='matrix'] .mode-btn {
+            background: var(--th-glass2) !important;
+            border-color: rgba(var(--th-rgb),.30) !important;
+            color: var(--th-muted) !important;
+        }
+        body[data-theme='dark'] .indicator-item span, body[data-theme='matrix'] .indicator-item span {
+            color: rgb(var(--th-rgb)) !important; text-shadow: none;
+        }
+        body[data-theme='dark'] .mode-btn[class*='active-'], body[data-theme='matrix'] .mode-btn[class*='active-'] {
+            color: var(--th-glass) !important;
+            background: rgb(var(--th-rgb)) !important;
+            border-color: rgb(var(--th-rgb)) !important;
+            box-shadow: none !important;
+        }
+
+        /* Pavés : fond plein, sans verre ni reflets */
+        body[data-theme='dark'] .panel, body[data-theme='matrix'] .panel,
+        body[data-theme='dark'] #dashboard-panel, body[data-theme='matrix'] #dashboard-panel,
+        body[data-theme='dark'] #bandmap-section, body[data-theme='matrix'] #bandmap-section {
+            background: var(--th-glass) !important;
+            border: 1px solid rgba(var(--th-rgb),.28) !important;
+            box-shadow: 0 8px 24px rgba(0,0,0,.55) !important;
+            backdrop-filter: none !important;
+            color: var(--th-text);
+        }
+        body[data-theme='dark'] .panel::after, body[data-theme='matrix'] .panel::after { display: none; }
+        body[data-theme='dark'] .panel:hover, body[data-theme='matrix'] .panel:hover {
+            border-color: rgba(var(--th-rgb),.60) !important;
+        }
+        body[data-theme='dark'] .panel-header, body[data-theme='matrix'] .panel-header {
+            color: rgb(var(--th-rgb)) !important;
+            background: linear-gradient(90deg, rgba(var(--th-rgb),.16), transparent 70%) !important;
+            border-bottom: 1px solid rgba(var(--th-rgb),.30) !important;
+            text-shadow: none !important;
+        }
+        body[data-theme='dark'] .dd-handle, body[data-theme='matrix'] .dd-handle { color: rgba(var(--th-rgb),.5) !important; }
+        body[data-theme='dark'] .dash-item, body[data-theme='matrix'] .dash-item,
+        body[data-theme='dark'] .solar-chip, body[data-theme='matrix'] .solar-chip,
+        body[data-theme='dark'] .hf-pred,   body[data-theme='matrix'] .hf-pred {
+            background: var(--th-glass2) !important;
+            border-color: rgba(var(--th-rgb),.28) !important;
+            box-shadow: none !important;
+        }
+        body[data-theme='dark'] .dash-item b, body[data-theme='matrix'] .dash-item b,
+        body[data-theme='dark'] .dash-item span, body[data-theme='matrix'] .dash-item span { text-shadow: none; }
+
+        /* Tableaux */
+        body[data-theme='dark'] .spot-table th, body[data-theme='matrix'] .spot-table th,
+        body[data-theme='dark'] .wl-table th,   body[data-theme='matrix'] .wl-table th,
+        body[data-theme='dark'] #spots-6m-table th, body[data-theme='matrix'] #spots-6m-table th {
+            color: rgb(var(--th-rgb)) !important;
+            background: rgba(var(--th-rgb),.10) !important;
+            border-bottom-color: rgba(var(--th-rgb),.35) !important;
+            text-shadow: none;
+        }
+        body[data-theme='dark'] .spot-table td, body[data-theme='matrix'] .spot-table td,
+        body[data-theme='dark'] .wl-table td,   body[data-theme='matrix'] .wl-table td {
+            border-bottom-color: rgba(var(--th-rgb),.10) !important;
+        }
+        body[data-theme='dark'] .spot-table tr:hover td, body[data-theme='matrix'] .spot-table tr:hover td {
+            background: rgba(var(--th-rgb),.08) !important;
+        }
+
+        /* Champs et boutons */
+        body[data-theme='dark'] select, body[data-theme='matrix'] select,
+        body[data-theme='dark'] input[type=text], body[data-theme='matrix'] input[type=text],
+        body[data-theme='dark'] input[type=number], body[data-theme='matrix'] input[type=number] {
+            background: var(--th-glass2) !important;
+            border-color: rgba(var(--th-rgb),.30) !important;
+            color: var(--th-text) !important;
+        }
+        body[data-theme='dark'] button:not(.mode-btn):not(.ck-btn):not(.ck-voacap-btn),
+        body[data-theme='matrix'] button:not(.mode-btn):not(.ck-btn):not(.ck-voacap-btn) {
+            background: rgba(var(--th-rgb),.10);
+            border-color: rgba(var(--th-rgb),.35);
+            color: var(--th-text);
+        }
+        body[data-theme='dark'] .map-container, body[data-theme='matrix'] .map-container,
+        body[data-theme='dark'] #map-hf, body[data-theme='matrix'] #map-hf,
+        body[data-theme='dark'] #map-vhf, body[data-theme='matrix'] #map-vhf {
+            border-color: rgba(var(--th-rgb),.30);
+        }
+        body[data-theme='dark'] ::-webkit-scrollbar-thumb, body[data-theme='matrix'] ::-webkit-scrollbar-thumb {
+            background: rgba(var(--th-rgb),.55);
+        }
+
         @media (max-width: 760px) {
             body.mode-cockpit .ck6m-world-shell { height: 340px !important; margin: 8px !important; }
             body.mode-cockpit .ck6m-hot { width:18%; }
@@ -5397,7 +5531,8 @@
         }
        
         function getCssVar(name) {
-             return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#a0a0a0';
+             // Les variables de thème sont définies sur body[data-theme] : lire sur body
+             return getComputedStyle(document.body).getPropertyValue(name).trim() || '#a0a0a0';
         }
 
         function toggleVoiceSynth() {
@@ -6244,17 +6379,16 @@
             // Apply body classes
             document.body.classList.remove('smart-mode', 'mode-cockpit', 'mode-classic');
 
+            // Thème : choix utilisateur (bouton 🔆) prioritaire, sinon défaut du mode
+            let userTheme = localStorage.getItem('userTheme');
+            if (userTheme && !THEME_CYCLE_LIST().includes(userTheme)) { localStorage.removeItem('userTheme'); userTheme = null; }
+            applyTheme(userTheme || (mode === 'classic' ? 'cockpit' : 'smart'));
+
             if (mode === 'smart') {
                 document.body.classList.add('smart-mode');
-                document.body.setAttribute('data-theme', 'smart');
-                document.documentElement.setAttribute('data-theme', 'smart');
-                localStorage.setItem('theme', 'smart');
                 renderSmartSpots(lastRawSpotsHF);
             } else if (mode === 'cockpit') {
                 document.body.classList.add('mode-cockpit');
-                document.body.setAttribute('data-theme', 'smart');
-                document.documentElement.setAttribute('data-theme', 'smart');
-                localStorage.setItem('theme', 'smart');
                 initCockpitDragAndDrop();
                 refreshCockpitLayoutAfterDrag();
                 loadCockpitData();
@@ -6262,9 +6396,6 @@
                 setTimeout(refreshCockpitLayoutAfterDrag, 1100);
             } else {
                 document.body.classList.add('mode-classic');
-                document.body.setAttribute('data-theme', 'cockpit');
-                document.documentElement.setAttribute('data-theme', 'cockpit');
-                localStorage.setItem('theme', 'cockpit');
             }
         }
 
@@ -7983,25 +8114,33 @@
             }, 300);
         }
 
-        function toggleTheme() {
-            // Thème cockpit unifié v9.2 — plus de cycle
-            document.body.setAttribute('data-theme', 'cockpit');
-            localStorage.setItem('theme', 'cockpit');
+        // v14.2 — cycle de thèmes restauré (bouton 🔆)
+        // Déclarés en fonctions (hoisting) : disponibles même si une erreur survient plus haut dans le script
+        // 'smart' reste le thème interne des modes SMART/COCKPIT, hors cycle (en CLASSIC il afficherait le panneau Smart)
+        function THEME_CYCLE_LIST() { return ['cockpit', 'dark', 'matrix']; }
+        function THEME_LABEL(t) { return ({ cockpit: 'SoftTech', dark: 'Dark', matrix: 'Matrix', smart: 'Smart' })[t] || 'SoftTech'; }
+
+        function applyTheme(theme) {
+            if (!THEME_CYCLE_LIST().includes(theme) && theme !== 'smart') theme = 'cockpit';
+            document.body.setAttribute('data-theme', theme);
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
             initThemeDisplay();
-            updateChartColors();
+            try { updateChartColors(); } catch (e) { /* charts pas encore prêts */ }
+        }
+
+        function toggleTheme() {
+            const cur = document.body.getAttribute('data-theme') || 'cockpit';
+            const cycle = THEME_CYCLE_LIST();
+            const next = cycle[(cycle.indexOf(cur) + 1) % cycle.length];
+            localStorage.setItem('userTheme', next);  // choix explicite, prioritaire sur le thème par défaut du mode
+            applyTheme(next);
         }
 
         function initThemeDisplay() {
-            const savedTheme = 'cockpit'; // v9.2 thème unifié
-            document.body.setAttribute('data-theme', savedTheme);
-
-            let displayName;
-            switch(savedTheme) {
-                case 'dark': displayName = 'Dark'; break;
-                case 'matrix': displayName = 'Matrix'; break;
-                default: displayName = 'SoftTech';
-            }
-            document.getElementById('display-mode').textContent = displayName;
+            const theme = document.body.getAttribute('data-theme') || 'cockpit';
+            const el = document.getElementById('display-mode');
+            if (el) el.textContent = THEME_LABEL(theme);
         }
 
         function populateFilterOptions() {
