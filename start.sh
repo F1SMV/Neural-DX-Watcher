@@ -16,7 +16,7 @@ if [ -z "$INVOCATION_ID" ] && command -v systemctl >/dev/null 2>&1 \
     exit 1
 fi
 
-echo -e "${YELLOW}[INIT] Démarrage de Neural Dx Watcher v14.1 crée par F1SMV...${NC}"
+echo -e "${YELLOW}[INIT] Démarrage de Neural Dx Watcher v14.2 crée par F1SMV...${NC}"
 sleep 10
 
 # 1. Nettoyage des ports — arrêt propre (SIGTERM) avant kill -9 en dernier

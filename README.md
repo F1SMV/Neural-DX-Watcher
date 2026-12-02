@@ -1,4 +1,4 @@
-# 🛰️ Neural DX Watcher 14.1
+# 🛰️ Neural DX Watcher 14.2
 
 > Plateforme de monitoring DX en temps réel pour radioamateurs — F1SMV / JN23
 > Raspberry Pi 4 · Flask · SQLite · Leaflet.js · WSJT-X · Adaptive AI Insight Engine
@@ -16,7 +16,8 @@
 - [Présentation](#-présentation)
 - [Stack technique](#-stack-technique)
 - [Historique des versions](#-historique-des-versions)
-  - [v14.1 — Alpha-5 et mise à jour TLE quotidienne](#v141--alpha-5-et-mise-à-jour-tle-quotidienne-actuel)
+  - [v14.2 — Bouton de thème réparé, thèmes Dark et Matrix](#v142--bouton-de-thème-réparé-thèmes-dark-et-matrix-actuel)
+  - [v14.1 — Alpha-5 et mise à jour TLE quotidienne](#v141--alpha-5-et-mise-à-jour-tle-quotidienne)
   - [v14.0 — Mémoire nocturne, Auto-Test mesuré, démarrage automatique](#v140--memoire-nocturne-auto-test-mesure-demarrage-automatique)
   - [v13.5 — Synchronisation des satellites et contrôle TLE](#v135--synchronisation-des-satellites-et-contrôle-tle)
   - [v13.4 — Pavé radioamateur et flux RSGB](#v134--pavé-radioamateur-satellites-et-flux-rsgb)
@@ -69,7 +70,26 @@ Depuis la v12.5, l'application embarque un **moteur d'intelligence artificielle 
 
 ---
 
-### v14.1 — Alpha-5 et mise à jour TLE quotidienne ← ACTUEL
+### v14.2 — Bouton de thème réparé, thèmes Dark et Matrix ← ACTUEL
+
+**Période :** décembre 2026  
+**Statut :** testé sur Raspberry Pi ; thème Matrix à revérifier après retrait du filtre vert des cartes.
+
+#### Changements par rapport à v14.1
+
+- **Bouton 🔆 « Changer de thème » réparé.** Depuis la v9.2, `toggleTheme()` réappliquait toujours le thème cockpit : le bouton ne faisait rien. Il fait maintenant tourner trois thèmes : **SoftTech** (cyan, défaut) → **Dark** (anthracite, accents ambre) → **Matrix** (noir, vert phosphore).
+- **Choix mémorisé.** Le thème choisi (`localStorage.userTheme`) est conservé après rechargement et prioritaire sur le thème par défaut des modes CLASSIC / SMART / COCKPIT. Sans choix, chaque mode garde son apparence habituelle.
+- **Dark et Matrix habillés en entier.** Le skin v9.6 codait le cyan en dur ; un bloc CSS dédié recolore titre, boutons, en-têtes, pavés, tableaux et champs. Les cartes Leaflet gardent leurs couleurs d'origine dans tous les thèmes.
+- **Graphiques.** `getCssVar()` lit désormais les variables sur `body` : les graphiques Chart.js prennent les couleurs du thème actif.
+- **Thème « Smart » retiré du cycle.** Il reste le thème interne des modes SMART / COCKPIT ; choisi en CLASSIC, il affichait le panneau Smart par erreur.
+
+#### Fichiers modifiés
+
+`templates/index.html` ; `webapp.py` (`APP_VERSION`) ; `version.json`, `start.sh`, `README.md`, `README_EN.md`.
+
+---
+
+### v14.1 — Alpha-5 et mise à jour TLE quotidienne
 
 **Période :** novembre 2026  
 **Statut :** à valider sur Raspberry Pi après déploiement.
