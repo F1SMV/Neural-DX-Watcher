@@ -10,6 +10,7 @@ except ImportError:
 
 import socket
 import threading
+import weakref
 import json
 import os
 import sqlite3
@@ -1878,6 +1879,18 @@ def cluster_spots(spots, max_dist_km=800):
 
 # --- CACHES GLOBAUX et INITIALISATION QTH ---
 spots_buffer = deque(maxlen=6000)
+
+
+def _spots_snapshot():
+    """v14.3 — copie instantanée de spots_buffer.
+
+    spots_buffer est alimenté en continu par TelnetWorker et le listener
+    WSJT-X. Le parcourir directement depuis une route Flask lève
+    « RuntimeError: deque mutated during iteration » si un spot arrive
+    pendant le parcours (erreurs 500 intermittentes). list(deque) est une
+    copie faite en C, sans rendre la main aux autres threads : sûre.
+    """
+    return list(spots_buffer)
 _prop_fsm = None  # Initialisé après user_lat/user_lon
 # --- SPOT HISTORY (Tracking Watchlist) ---
 SPOT_HISTORY_MAX = 20000
@@ -2389,7 +2402,7 @@ def analyze_surges():
     current_time = time.time()
     active_surges = []
 
-    recent_ms_spots_count = sum(1 for s in spots_buffer
+    recent_ms_spots_count = sum(1 for s in _spots_snapshot()
                               if s.get('mode') == 'MSK144' and (current_time - s['timestamp']) < 900)
     is_active, shower_name = is_meteor_shower_active()
     ms_surge_name = f"MSK144: {shower_name}" if is_active else "MSK144: Inactive"
@@ -2674,6 +2687,20 @@ def get_band_and_mode_smart(freq_float, comment):
         mode = "FT8"
     elif "JTTY" in comment:
         mode = "JTTY"
+    # v14.3 — modes WSJT-X VHF/faible signal, quelle que soit la fréquence
+    # (avant : MSK144 reconnu seulement à 144.360 ; 6m MSK144 → "SSB")
+    elif "MSK144" in comment:
+        mode = "MSK144"
+    elif "Q65" in comment:
+        mode = "Q65"
+    elif "JT65" in comment:
+        mode = "JT65"
+    elif "FST4W" in comment or "WSPR" in comment:
+        mode = "WSPR" if "WSPR" in comment else "FST4W"
+    elif "FST4" in comment:
+        mode = "FST4"
+    elif "JT9" in comment:
+        mode = "JT9"
     elif "CW" in comment and mode == "SSB":
         mode = "CW"
     elif "FM" in comment:
@@ -3208,18 +3235,38 @@ def ticker_worker():
         logger.info(f"Ticker mis à jour.")
         time.sleep(1800)
 
+# v14.3 — tampon de réception conservé par socket entre deux appels.
+# Avant : tout ce qui suivait le premier "\n" d'un paquet TCP était jeté
+# (plusieurs spots par paquet = 1 seul lu), et une ligne coupée par un
+# timeout était perdue. Clé faible : le tampon disparaît avec le socket.
+_SOCK_RX_BUFS = weakref.WeakKeyDictionary()
+_SOCK_RX_MAX = 65536  # garde-fou mémoire si le serveur n'envoie jamais de "\n"
+
+
 def _socket_readline(sock, timeout=2):
-    """Lit une ligne complète depuis un socket TCP, avec timeout. Retourne str ou lève exception."""
+    """Lit une ligne complète depuis un socket TCP, avec timeout. Retourne str ou lève exception.
+
+    Les octets reçus au-delà de la ligne retournée sont conservés et servis
+    aux appels suivants : aucun spot n'est perdu quand le cluster en envoie
+    plusieurs dans le même paquet (rafales, contests, ouvertures Es).
+    """
     sock.settimeout(timeout)
-    buf = b""
-    while True:
-        chunk = sock.recv(1024)
+    buf = _SOCK_RX_BUFS.get(sock, b"")
+    while b"\n" not in buf:
+        try:
+            chunk = sock.recv(4096)
+        except Exception:
+            _SOCK_RX_BUFS[sock] = buf  # ligne partielle conservée (timeout)
+            raise
         if not chunk:
+            _SOCK_RX_BUFS.pop(sock, None)
             raise EOFError("Connexion fermée par le cluster")
         buf += chunk
-        if b"\n" in buf:
-            line, _, _ = buf.partition(b"\n")
-            return line.decode('ascii', errors='ignore').strip()
+        if len(buf) > _SOCK_RX_MAX:
+            buf = buf[-_SOCK_RX_MAX:]
+    line, _, rest = buf.partition(b"\n")
+    _SOCK_RX_BUFS[sock] = rest
+    return line.decode('ascii', errors='ignore').strip()
 
 
 def _socket_send(sock, text):
@@ -3446,7 +3493,7 @@ def api_map_events():
 
     now = time.time()
     recent = [
-        s for s in spots_buffer
+        s for s in _spots_snapshot()
         if now - s["timestamp"] <= window_min * 60
         and s.get("lat") and s.get("lon")
         and (not band or s["band"] == band)
@@ -3637,7 +3684,7 @@ def get_spots():
     now = time.time()
     filter_band = request.args.get('band')
     filter_mode = request.args.get('mode')
-    all_spots = [s for s in spots_buffer if (now - s['timestamp']) < SPOT_LIFETIME]
+    all_spots = [s for s in _spots_snapshot() if (now - s['timestamp']) < SPOT_LIFETIME]
     if filter_band and filter_band != "All":
         all_spots = [s for s in all_spots if s['band'] == filter_band]
     if filter_mode and filter_mode != "All":
@@ -3672,7 +3719,7 @@ def dxcc_stats_24h():
     """
     now = time.time()
     # Spots dans les dernières 24 heures (86400 secondes)
-    all_spots_history = spots_buffer # Utiliser le buffer comme historique
+    all_spots_history = _spots_snapshot()  # copie : parcourue 3 fois ci-dessous
     historical_spots = [s for s in all_spots_history if (now - s['timestamp']) < 86400] 
 
     # Initialisation des compteurs et listes
@@ -3835,7 +3882,7 @@ def run_meta():
 @app.route('/wanted.json')
 def get_ranking():
     now = time.time()
-    active = [s for s in spots_buffer if (now - s['timestamp']) < SPOT_LIFETIME]
+    active = [s for s in _spots_snapshot() if (now - s['timestamp']) < SPOT_LIFETIME]
     def get_top_for_list(spot_list):
         ranked = sorted(spot_list, key=lambda x: x['score'], reverse=True)
         seen, top = set(), []
@@ -3956,7 +4003,7 @@ def watchlist_stale():
         activity = dict(wl_activity)
 
     # Enrichir avec les spots récents en mémoire
-    for s in spots_buffer:
+    for s in _spots_snapshot():
         call = s.get("dx_call", "").upper()
         ts   = s.get("timestamp", 0)
         if call in {x.upper() for x in watchlist}:
@@ -4240,7 +4287,7 @@ def api_forecast_anomalies():
         since_ts = now - window_min * 60
 
         spots = [
-            s for s in spots_buffer
+            s for s in _spots_snapshot()
             if s.get("timestamp", 0) >= since_ts
             and (band == "all" or s.get("band") == band)
             and s.get("lat") is not None
@@ -4523,7 +4570,7 @@ def build_dx_briefing(lang="fr"):
     active_window = 30 * 60   # 30m for "what's hot"
     now_ts = time.time()
 
-    recent = [s for s in spots_buffer if (now_ts - s.get("timestamp", 0)) < recent_window]
+    recent = [s for s in _spots_snapshot() if (now_ts - s.get("timestamp", 0)) < recent_window]
     active = [s for s in recent if (now_ts - s.get("timestamp", 0)) < active_window]
 
     # Band activity (active 30m)
@@ -4667,16 +4714,17 @@ def _build_ai_context(lang="fr"):
     now_ts = time.time()
 
     # Fenêtres temporelles
-    w5  = [s for s in spots_buffer if (now_ts - s.get("timestamp", 0)) < 300]
-    w15 = [s for s in spots_buffer if (now_ts - s.get("timestamp", 0)) < 900]
-    w30 = [s for s in spots_buffer if (now_ts - s.get("timestamp", 0)) < 1800]
-    w1h = [s for s in spots_buffer if (now_ts - s.get("timestamp", 0)) < 3600]
+    _snap = _spots_snapshot()  # une seule copie pour les 4 fenêtres + vélocités
+    w1h = [s for s in _snap if (now_ts - s.get("timestamp", 0)) < 3600]
+    w30 = [s for s in w1h if (now_ts - s.get("timestamp", 0)) < 1800]
+    w15 = [s for s in w30 if (now_ts - s.get("timestamp", 0)) < 900]
+    w5  = [s for s in w15 if (now_ts - s.get("timestamp", 0)) < 300]
 
     # Vélocité par bande : tendance montante/descendante/stable
     band_velocity = {}
     for band in HF_BANDS + VHF_BANDS:
-        v5  = _band_velocity(spots_buffer, band, 300)
-        v30 = _band_velocity(spots_buffer, band, 1800)
+        v5  = _band_velocity(w5, band, 300)
+        v30 = _band_velocity(w30, band, 1800)
         rate_30 = v30 / 6  # moyenne spots/5min sur 30min
         if v5 > 0 or v30 > 0:
             trend = "montante" if v5 > rate_30 * 1.5 else \
@@ -5688,6 +5736,11 @@ def _wsjtx_inject_spot(decode, dial_freq_hz, wsjtx_mode):
 
     # Bande et mode
     band, mode = get_band_and_mode_smart(freq_khz / 1000.0, wsjtx_mode or decode.get("mode", "FT8"))
+    # v14.3 — le mode annoncé par WSJT-X fait foi (il décode réellement ce mode) ;
+    # la déduction par fréquence ne sert que s'il est absent ou inconnu.
+    _wm = (wsjtx_mode or "").strip().upper()
+    if _wm in ("FT8", "FT4", "FT2", "MSK144", "Q65", "JT65", "JT9", "FST4", "FST4W", "WSPR", "JTTY"):
+        mode = _wm
 
     # Infos géographiques — priorité : 1) Locator Maidenhead 2) Zone d'appel 3) Centroïde pays
     info    = get_country_info(dx_call)
@@ -5905,7 +5958,7 @@ def api_wsjtx_spots():
     """Retourne les derniers spots WSJT-X (max 50)."""
     now = time.time()
     spots = [
-        s for s in wsjtx_spots
+        s for s in list(wsjtx_spots)  # v14.3 : copie (deque alimentée par le listener UDP)
         if (now - s.get("timestamp", 0)) < WSJTX_SPOT_LIFETIME
     ]
     spots.sort(key=lambda s: s.get("timestamp", 0), reverse=True)
@@ -6591,7 +6644,7 @@ def get_history():
 @app.route('/live_bands.json')
 def get_live_bands_data():
     now = time.time()
-    active_spots = [s for s in spots_buffer if (now - s['timestamp']) < SPOT_LIFETIME]
+    active_spots = [s for s in _spots_snapshot() if (now - s['timestamp']) < SPOT_LIFETIME]
     hf_spots = [s for s in active_spots if s['type'] == 'HF']
     vhf_spots = [s for s in active_spots if s['type'] == 'VHF']
     hf_counts = Counter(s['band'] for s in hf_spots if s['band'] in HF_BANDS)
@@ -7414,7 +7467,7 @@ def api_hunt_data():
         dxcc_by_band   = {b: set(v) for b, v in lotw_data.get('dxcc_by_band', {}).items()}
 
     now = time.time()
-    active_spots = [s for s in spots_buffer if (now - s.get('timestamp', 0)) < SPOT_LIFETIME]
+    active_spots = [s for s in _spots_snapshot() if (now - s.get('timestamp', 0)) < SPOT_LIFETIME]
 
     hunt_list, total_found = compute_hunt_list(
         spots=active_spots,
