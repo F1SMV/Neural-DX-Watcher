@@ -1,4 +1,4 @@
-# 🛰️ Neural DX Watcher 14.2
+# 🛰️ Neural DX Watcher 14.3
 
 > Plateforme de monitoring DX en temps réel pour radioamateurs — F1SMV / JN23
 > Raspberry Pi 4 · Flask · SQLite · Leaflet.js · WSJT-X · Adaptive AI Insight Engine
@@ -69,6 +69,10 @@ Depuis la v12.5, l'application embarque un **moteur d'intelligence artificielle 
 ## 📜 Historique des versions
 
 ---
+### v14.3 — Fiabilité des données ← ACTUEL
+
+**Période :** décembre 2026  
+**Statut :** en exploitation sur Raspberry Pi depuis le 5 décembre 2026 (lancement manuel), sans redémarrage ni erreur. Branche `v14.3-dev
 
 ### v14.2 — Bouton de thème réparé, thèmes Dark et Matrix ← ACTUEL
 
